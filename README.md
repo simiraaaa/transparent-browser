@@ -19,8 +19,8 @@ Apple シリコンの Mac (macOS 13 以降) で使える。
 
 ## 表示できるページ
 
-- `http://` か `https://` で始まる URL だけを開ける
-- `http://` や `https://` を省くと、`localhost:3000` や IP アドレスは `http://`、それ以外は `https://` で開く
+- `http://` と `https://` のページだけを開ける
+- `http://` や `https://` を省くと、手元のアドレス (`localhost:3000`・IP アドレス・`.local`・ドットの無い名前) は `http://`、それ以外は `https://` で開く
 - 表示したサイトは、カメラ・マイク・位置情報・通知・クリップボードの読み取りを使えない
 - 表示したサイトから外部アプリは起動できない
 
@@ -43,8 +43,11 @@ Node.js 22.12 以降が要る。
 | `npm start` | アプリを起動する |
 | `npm test` | テストを流す |
 | `npm run dist` | `dist/` に `.dmg` と `.zip` を作る |
+| `npm run test:dist` | `dist/` に作ったアプリの中身でテストを流す |
 
-Electron のバージョンを上げたら、`THIRD_PARTY_NOTICES.txt` のバージョンとリンクも合わせる。
+Electron のバージョンを上げたら、`THIRD_PARTY_NOTICES.txt` も合わせる。
+Electron と Chromium のバージョンはテストが確かめる。
+FFmpeg のリンクは確かめないので、`https://chromium.googlesource.com/chromium/src/+/refs/tags/<Chromium のバージョン>/DEPS` にある `ffmpeg_revision` に書き換える。
 
 ### リリース
 

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
-    "dist": "electron-builder --mac --publish never"
+    "dist": "electron-builder --mac --publish never",
+    "test:dist": "APP_DIR=dist/mac-arm64/transparent-browser.app/Contents/Resources/app.asar node --test test/app.test.js"
   },
   "author": "simiraaaa",
   "license": "MIT",

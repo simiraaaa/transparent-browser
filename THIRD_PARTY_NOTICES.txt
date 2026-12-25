@@ -13,3 +13,5 @@ FFmpeg
   License: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
   Source:  https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/9db86ce5b5b454dfc96c435f9f0723012980c37f
   Patches: https://github.com/electron/electron/tree/v45.8.2/patches/ffmpeg
+  Build configuration: chromium/config/Chrome/mac/arm64 in the source above, and
+           https://github.com/electron/electron/tree/v45.8.2/build/args
