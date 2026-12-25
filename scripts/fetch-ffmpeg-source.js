@@ -6,6 +6,7 @@ const { devDependencies } = require('../package.json');
 
 const root = path.join(__dirname, '..');
 const notices = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.txt'), 'utf8');
+const chromium = /^Chromium ([\d.]+)/m.exec(notices)[1];
 const revision = /third_party\/ffmpeg\/\+\/([0-9a-f]{40})/.exec(notices)[1];
 const electron = devDependencies.electron;
 
@@ -14,6 +15,11 @@ const archives = [
     file: `ffmpeg-${revision.slice(0, 12)}-source.tar.gz`,
     url: `https://chromium.googlesource.com/chromium/third_party/ffmpeg/+archive/${revision}.tar.gz`,
     expected: 'chromium/config/Chrome/mac/arm64/config.h',
+  },
+  {
+    file: `chromium-build-${chromium}-source.tar.gz`,
+    url: `https://chromium.googlesource.com/chromium/src/+archive/refs/tags/${chromium}/build.tar.gz`,
+    expected: 'config/compiler/compiler.gni',
   },
   {
     file: `electron-${electron}-source.tar.gz`,

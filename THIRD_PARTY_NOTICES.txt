@@ -11,9 +11,11 @@ FFmpeg
   This software uses libraries from the FFmpeg project under the LGPLv2.1 or later.
   They are included as a separate, dynamically linked library (libffmpeg.dylib).
   License: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
-  The corresponding source code (ffmpeg-*-source.tar.gz and electron-*-source.tar.gz) is
-  attached to every release: https://github.com/simiraaaa/transparent-browser/releases
-  Source:  https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/9db86ce5b5b454dfc96c435f9f0723012980c37f
+  The corresponding source code is attached to every release of this software:
+  https://github.com/simiraaaa/transparent-browser/releases
+    ffmpeg-*-source.tar.gz          FFmpeg, including chromium/config/Chrome/mac/arm64
+    chromium-build-*-source.tar.gz  build scripts of Chromium (the build directory)
+    electron-*-source.tar.gz        patches/ffmpeg, build/args and the build instructions
+                                    (docs/development/build-instructions-gn.md)
+  Origin:  https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/9db86ce5b5b454dfc96c435f9f0723012980c37f
   Patches: https://github.com/electron/electron/tree/v45.8.2/patches/ffmpeg
-  Build configuration: chromium/config/Chrome/mac/arm64 in the source above, and
-           https://github.com/electron/electron/tree/v45.8.2/build/args

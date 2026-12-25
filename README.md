@@ -52,7 +52,7 @@ FFmpeg のリンクは確かめないので、`https://chromium.googlesource.com
 
 1. `npm version minor` のようにバージョンを上げ、`git push --follow-tags` で push する
 2. GitHub Actions がアプリを作り、FFmpeg の対応ソースと一緒に下書きのリリースに添付する
-3. 下書きの中身を確かめて公開する
+3. ワークフローが成功し、`SHA256SUMS.txt` にあるファイルが全部添付されているのを確かめて公開する
 
 ## ライセンス
 
