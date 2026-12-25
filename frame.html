@@ -245,6 +245,7 @@
     };
     f.addEventListener('dom-ready', () => {
       url.value = f.getURL();
+      url.setCustomValidity('');
       f.getWebContents().executeJavaScript(`window.addEventListener('keydown', (e) => {
         var reload = () => {
           location.reload();

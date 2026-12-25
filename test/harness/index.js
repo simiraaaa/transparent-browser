@@ -17,6 +17,7 @@ process.on('uncaughtException', fail);
 process.on('unhandledRejection', fail);
 
 let mainWindow;
+let requestHandler;
 let externalLaunch = 'no handler';
 class HiddenWindow extends electron.BrowserWindow {
   constructor(options) {
@@ -78,10 +79,30 @@ const run = async () => {
   ).then(Object.fromEntries)`);
   const notificationRequest = await guest.executeJavaScript('Notification.requestPermission()', true);
 
+  const requestedPermissions = Object.fromEntries(
+    ['media', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'fullscreen', 'clipboard-sanitized-write'].map((permission) => {
+      let answer = 'no handler';
+      requestHandler?.(guest, permission, (granted) => { answer = granted; }, {});
+      return [permission, answer];
+    }),
+  );
+
   if (externalLaunch !== 'no handler') {
     await guest.executeJavaScript("location.href = 'transparent-browser-test://open'; 0");
     await waitFor('external launch request', () => externalLaunch !== 'not requested');
   }
+
+  const fileUrl = await submitUrl('file:///etc/hosts');
+  const recovered = await submitUrl(`${origin}/second`);
+  await waitFor('second page', () => guest.getURL() === `${origin}/second` && !guest.isLoading());
+
+  await submitUrl('file:///etc/hosts');
+  await guest.executeJavaScript("location.href = '/linked'; 0");
+  await waitFor('linked page', () => guest.getURL() === `${origin}/linked` && !guest.isLoading());
+  const linked = await waitFor('URL box update', () => inHost(`(() => {
+    const input = document.getElementById('url');
+    return input.value.endsWith('/linked') && { valid: input.checkValidity() };
+  })()`));
 
   return {
     loaded,
@@ -89,21 +110,27 @@ const run = async () => {
     permissions,
     notificationRequest,
     externalLaunch,
-    fileUrl: await submitUrl('file:///etc/hosts'),
-    recovered: await submitUrl(`${origin}/second`),
+    requestedPermissions,
+    fileUrl,
+    linked,
+    recovered,
   };
 };
 
 app.dock?.hide();
 app.on('ready', () => {
   const session = electron.session.defaultSession;
+  // 手元のサーバー以外への通信は止める。
   session.webRequest.onBeforeRequest(
-    { urls: ['http://localhost:3000/*'] },
-    (_details, callback) => callback({ cancel: true }),
+    { urls: ['http://*/*', 'https://*/*'] },
+    ({ url }, callback) => {
+      callback({ cancel: new URL(url).host !== `127.0.0.1:${server.address()?.port}` });
+    },
   );
   // 外部アプリの起動は、アプリの答えを記録したうえで必ず止める (許可すると OS のダイアログが出る)。
   const setHandler = session.setPermissionRequestHandler.bind(session);
   session.setPermissionRequestHandler = (handler) => {
+    requestHandler = handler;
     externalLaunch = 'not requested';
     setHandler((contents, permission, callback, details) => {
       handler(contents, permission, (granted) => {

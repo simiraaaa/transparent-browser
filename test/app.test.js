@@ -38,11 +38,23 @@ test('表示したサイトに強い権限を渡さない', () => {
   assert.equal(result.notificationRequest, 'denied');
 });
 
+test('サイトの要求には、全画面とコピーだけを許可する', () => {
+  assert.deepEqual(result.requestedPermissions, {
+    media: false,
+    geolocation: false,
+    notifications: false,
+    'clipboard-read': false,
+    openExternal: false,
+    fullscreen: true,
+    'clipboard-sanitized-write': true,
+  });
+});
+
 test('サイトから外部アプリを起動させない', () => {
   assert.equal(result.externalLaunch, 'denied');
 });
 
-test('サイトのコピーボタンは使える', () => {
+test('コピーの権限は、サイトから見ても許可されている', () => {
   assert.equal(result.permissions['clipboard-write'], 'granted');
 });
 
@@ -51,4 +63,8 @@ test('http と https 以外の URL は開かず、入力し直せる', () => {
   assert.notEqual(result.fileUrl.message, '');
   assert.match(result.recovered.src, /\/second$/);
   assert.equal(result.recovered.message, '');
+});
+
+test('URL の警告は、ページを移動して欄が書き換わると消える', () => {
+  assert.equal(result.linked.valid, true);
 });
