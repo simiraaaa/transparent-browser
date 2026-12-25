@@ -26,7 +26,9 @@ const fetchLatestTag = async (fetch) => {
 
 const notifyUpdate = async ({ fetch, showMessageBox, openExternal, currentVersion, skippedVersionFile }) => {
   const latest = await fetchLatestTag(fetch);
-  if (!latest || !isNewer(latest, currentVersion) || latest === readSkippedVersion(skippedVersionFile)) return;
+  if (!latest || !isNewer(latest, currentVersion)) return;
+  const skipped = readSkippedVersion(skippedVersionFile);
+  if (skipped && !isNewer(latest, skipped)) return;
 
   const { response } = await showMessageBox({
     type: 'info',

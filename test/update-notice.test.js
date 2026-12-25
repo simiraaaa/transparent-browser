@@ -9,11 +9,10 @@ const OPEN = 0;
 const LATER = 1;
 const SKIP = 2;
 
-const launch = async (t, { latest, status = 200, answers = [LATER], skippedVersionFile }) => {
+const launch = async (t, { latest, status = 200, answers = [LATER], skippedVersionFile, shown = [] }) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'update-notice-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const file = skippedVersionFile ?? path.join(directory, 'skipped-version.txt');
-  const shown = [];
   const opened = [];
   for (const answer of answers) {
     await notifyUpdate({
@@ -55,8 +54,14 @@ test('「あとで」なら次の起動でもう一度知らせる', async (t) =
 test('飛ばしたバージョンは知らせず、その次のバージョンは知らせる', async (t) => {
   const skipped = await launch(t, { latest: 'v1.3.0', answers: [SKIP, LATER] });
   assert.equal(skipped.shown.length, 1);
+  assert.deepEqual(skipped.opened, []);
   const next = await launch(t, { latest: 'v1.4.0', skippedVersionFile: skipped.file });
   assert.deepEqual(next.shown, ['新しいバージョン v1.4.0 があります']);
+});
+
+test('最新のリリースが、飛ばしたバージョンより前に戻っても知らせない', async (t) => {
+  const { file } = await launch(t, { latest: 'v1.4.0', answers: [SKIP] });
+  assert.deepEqual((await launch(t, { latest: 'v1.3.0', skippedVersionFile: file })).shown, []);
 });
 
 test('同じバージョンとリリースが無いときは何も出さない', async (t) => {
@@ -65,5 +70,7 @@ test('同じバージョンとリリースが無いときは何も出さない',
 });
 
 test('GitHub が失敗を返したら、知らせずに失敗として返す', async (t) => {
-  await assert.rejects(launch(t, { latest: 'v1.3.0', status: 403 }), /403/);
+  const shown = [];
+  await assert.rejects(launch(t, { latest: 'v1.3.0', status: 403, shown }), /403/);
+  assert.deepEqual(shown, []);
 });

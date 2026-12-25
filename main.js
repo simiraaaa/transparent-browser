@@ -73,7 +73,7 @@ app.on('ready', () => {
       currentVersion: app.getVersion(),
       skippedVersionFile: path.join(app.getPath('userData'), 'skipped-version.txt'),
     }).catch((error) => {
-      console.warn('更新を確かめられなかった:', error.message);
+      console.warn('更新を知らせる処理に失敗した:', error.message);
     });
   }
 });
