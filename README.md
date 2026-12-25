@@ -1,18 +1,37 @@
+# transparent-browser
+
+ウィンドウを透過できるブラウザ。
+Web ページを透かして、ほかのウィンドウの上に重ねられる。
+
+## 必要なもの
+
+- macOS 13 以降 (ほかの OS では動作を確認していない)
+- Node.js 22.12 以降
+
 ## セットアップ
 
-1. このリポジトリを git clone
-2. clone したディレクトリへ移動
-3. `npm i -g electron`
-4. `npm i`
+1. このリポジトリを `git clone` する
+2. clone したディレクトリへ移動する
+3. `npm install` を実行する
 
 ## 起動
 
 `npm start`
 
+初回だけ Electron 本体をダウンロードするので、ネットワークにつないでおく。
+
+## 表示できるページ
+
+- `http://` か `https://` で始まる URL だけを開ける
+- 表示したサイトは、カメラ・マイク・位置情報・通知・クリップボードの読み取りを使えない
+- 表示したサイトから外部アプリは起動できない
 
 ## ショートカットキー
 
-- `command + R` (アクティブ時) リロード 
+- `command + R` (アクティブ時) リロード
 - `command + M` (グローバル) ウィンドウをアクティブにして、マウスの無効と最前面に固定 (もう一回押すともとに戻る)
-- `command + I` or `F12` developer tools
+- `command + option + I` or `F12` developer tools
 
+## テスト
+
+`npm test`

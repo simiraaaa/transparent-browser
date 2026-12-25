@@ -105,8 +105,16 @@
     save = () => {
       history.replaceState(null, null, '?' + JSON.stringify(query));
     };
+    url.addEventListener('input', () => {
+      url.setCustomValidity('');
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!/^https?:\/\//i.test(url.value)) {
+        url.setCustomValidity('http:// か https:// で始まる URL を入力してください');
+        url.reportValidity();
+        return;
+      }
       f.src = url.value;
       query.url = f.src;
       save();
@@ -237,6 +245,7 @@
     };
     f.addEventListener('dom-ready', () => {
       url.value = f.getURL();
+      url.setCustomValidity('');
       f.getWebContents().executeJavaScript(`window.addEventListener('keydown', (e) => {
         var reload = () => {
           location.reload();
