@@ -76,6 +76,7 @@ const urlInputs = [
   '',
   'file:///etc/hosts',
   'mailto:someone@example.com',
+  'mailto:123@example.com',
   'javascript:alert(1)',
 ];
 const requests = [];
@@ -148,7 +149,7 @@ const checkClickThrough = async ({ inHost }) => {
   return { clickThroughOn: await toggle(), clickThroughOff: await toggle() };
 };
 
-const checkControls = async ({ inHost }) => {
+const checkControls = async ({ inHost, origin, submitUrl }) => {
   const input = (id, value) => inHost(`(() => {
     const element = document.getElementById('${id}');
     element.value = ${value};
@@ -178,12 +179,16 @@ const checkControls = async ({ inHost }) => {
   await resize(600);
   const resizedWithAuto = await read();
 
+  await input('rangeScale', 0.7);
+  const { height: fractionalHeight } = await read();
+  const submitted = await submitUrl(`${origin}/fractional`);
+
   await inHost("document.getElementById('autoHeight').click()");
   await input('height', 2000);
   await resize(700);
   const resizedWithoutAuto = await read();
 
-  return { scaled, resizedWithAuto, resizedWithoutAuto };
+  return { scaled, resizedWithAuto, fractionalHeight, submitted, resizedWithoutAuto };
 };
 
 const run = async () => {
