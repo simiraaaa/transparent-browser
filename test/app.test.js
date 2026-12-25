@@ -85,6 +85,7 @@ test('スキームを省いた入力は、手元のアドレスなら http、そ
     '': null,
     'file:///etc/hosts': null,
     'mailto:someone@example.com': null,
+    'mailto:123@example.com': null,
     'javascript:alert(1)': null,
   });
 });
@@ -115,6 +116,11 @@ test('auto の高さは、倍率とウィンドウの大きさに合わせて変
   assert.notEqual(result.scaled.fittedHeight, result.resizedWithAuto.fittedHeight);
 });
 
+test('高さが小数になる倍率でも、URL を開ける', () => {
+  assert.match(result.fractionalHeight[1], /\./);
+  assert.match(result.submitted.src, /\/fractional$/);
+});
+
 test('auto を外した高さは、ウィンドウの大きさを変えても変わらない', () => {
   assert.notEqual(result.resizedWithoutAuto.fittedHeight, result.resizedWithAuto.fittedHeight);
   assert.deepEqual(result.resizedWithoutAuto.height, ['2000px', '2000']);
@@ -122,10 +128,10 @@ test('auto を外した高さは、ウィンドウの大きさを変えても変
 
 test('配布したアプリの Help メニューから、4 つのライセンス表記を開ける', () => {
   assert.deepEqual(result.licenseMenu, [
-    ['transparent-browser License', '/licenses/LICENSE.txt'],
-    ['Third-Party Notices', '/licenses/THIRD_PARTY_NOTICES.txt'],
-    ['Electron License', '/licenses/LICENSE.electron.txt'],
-    ['Chromium Licenses', '/licenses/LICENSES.chromium.html'],
+    ['transparent-browser License', 'LICENSE.txt'],
+    ['Third-Party Notices', 'THIRD_PARTY_NOTICES.txt'],
+    ['Electron License', 'LICENSE.electron.txt'],
+    ['Chromium Licenses', 'LICENSES.chromium.html'],
   ]);
 });
 

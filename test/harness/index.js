@@ -36,6 +36,13 @@ class HiddenWindow extends electron.BrowserWindow {
   }
 }
 const overrides = {
+  // 配布したアプリと同じ起動の経路を通す。
+  app: new Proxy(app, {
+    get: (target, key) => {
+      if (key === 'isPackaged') return true;
+      return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+    },
+  }),
   BrowserWindow: HiddenWindow,
   globalShortcut: {
     register: (accelerator, callback) => {
@@ -76,6 +83,7 @@ const urlInputs = [
   '',
   'file:///etc/hosts',
   'mailto:someone@example.com',
+  'mailto:123@example.com',
   'javascript:alert(1)',
 ];
 const requests = [];
@@ -128,10 +136,9 @@ const checkMenu = async ({ guest }) => {
 };
 
 const readLicenseMenu = () => {
-  const { buildMenu } = require(path.join(appDir, 'menu.js'));
   const opened = [];
-  electron.shell.openPath = (file) => opened.push(file);
-  const { submenu } = buildMenu({ getGuest: () => null, licenseDir: '/licenses' }).items.find(({ role }) => role === 'help');
+  electron.shell.openPath = (file) => opened.push(path.relative(process.resourcesPath, file));
+  const { submenu } = Menu.getApplicationMenu().items.find(({ role }) => role === 'help');
   submenu.items.forEach((item) => item.click());
   return submenu.items.map(({ label }, index) => [label, opened[index]]);
 };
@@ -148,7 +155,7 @@ const checkClickThrough = async ({ inHost }) => {
   return { clickThroughOn: await toggle(), clickThroughOff: await toggle() };
 };
 
-const checkControls = async ({ inHost }) => {
+const checkControls = async ({ inHost, origin, submitUrl }) => {
   const input = (id, value) => inHost(`(() => {
     const element = document.getElementById('${id}');
     element.value = ${value};
@@ -178,12 +185,16 @@ const checkControls = async ({ inHost }) => {
   await resize(600);
   const resizedWithAuto = await read();
 
+  await input('rangeScale', 0.7);
+  const { height: fractionalHeight } = await read();
+  const submitted = await submitUrl(`${origin}/fractional`);
+
   await inHost("document.getElementById('autoHeight').click()");
   await input('height', 2000);
   await resize(700);
   const resizedWithoutAuto = await read();
 
-  return { scaled, resizedWithAuto, resizedWithoutAuto };
+  return { scaled, resizedWithAuto, fractionalHeight, submitted, resizedWithoutAuto };
 };
 
 const run = async () => {

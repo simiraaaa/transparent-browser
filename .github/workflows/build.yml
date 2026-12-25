@@ -28,9 +28,10 @@ jobs:
       - run: npm test
       - run: npm run dist
       - run: npm run test:dist
+      - run: npm run ffmpeg-source
       - name: チェックサムを作る
         working-directory: dist
-        run: shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
+        run: shasum -a 256 *.dmg *.zip *.tar.gz > SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:
@@ -38,6 +39,7 @@ jobs:
           path: |
             dist/*.dmg
             dist/*.zip
+            dist/*.tar.gz
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -60,4 +62,4 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME" release-files/*
           --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
-          --notes "インストール方法と初回の開き方は [README](https://github.com/$GITHUB_REPOSITORY#インストール) を参照。"
+          --notes "インストール方法と初回の開き方は [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#インストール) を参照。"
