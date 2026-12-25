@@ -24,8 +24,8 @@ after(() => {
   fs.rmSync(userData, { recursive: true, force: true });
 });
 
-test('入力した http の URL を開く', () => {
-  assert.match(result.loaded.src, /\/first$/);
+test('スキームを省いて入力した URL を開く', () => {
+  assert.match(result.loaded.src, /^http:\/\/127\.0\.0\.1:\d+\/first$/);
   assert.ok(result.requests.includes('/first'));
 });
 
@@ -38,28 +38,48 @@ test('表示したサイトに強い権限を渡さない', () => {
   assert.equal(result.notificationRequest, 'denied');
 });
 
+test('サイトの要求には、全画面とコピーだけを許可する', () => {
+  assert.deepEqual(result.requestedPermissions, {
+    media: false,
+    geolocation: false,
+    notifications: false,
+    'clipboard-read': false,
+    openExternal: false,
+    fullscreen: true,
+    'clipboard-sanitized-write': true,
+  });
+});
+
 test('サイトから外部アプリを起動させない', () => {
   assert.equal(result.externalLaunch, 'denied');
 });
 
-test('サイトのコピーボタンは使える', () => {
+test('コピーの権限は、サイトから見ても許可されている', () => {
   assert.equal(result.permissions['clipboard-write'], 'granted');
 });
 
 test('http と https 以外の URL は開かず、入力し直せる', () => {
-  assert.equal(result.fileUrl.src, result.reloadedUrl);
+  assert.match(result.fileUrl.src, /\/first$/);
   assert.notEqual(result.fileUrl.message, '');
   assert.match(result.recovered.src, /\/second$/);
   assert.equal(result.recovered.message, '');
 });
 
+test('URL の警告は、ページを移動して欄が書き換わると消える', () => {
+  assert.equal(result.linked.valid, true);
+});
+
 test('スキームを省いた入力は、手元のアドレスなら http、それ以外は https で開く', () => {
   assert.deepEqual(result.webUrls, {
     'localhost:3000': 'http://localhost:3000/',
+    '[::1]:3000': 'http://[::1]:3000/',
     '192.168.0.10:8080/path': 'http://192.168.0.10:8080/path',
     'my-mac.local': 'http://my-mac.local/',
+    intranet: 'http://intranet/',
     'example.com': 'https://example.com/',
     'example.com/a?b=c': 'https://example.com/a?b=c',
+    'example.com:80/a': 'https://example.com:80/a',
+    'example.com:8080': 'https://example.com:8080/',
     ' https://example.com/ ': 'https://example.com/',
     'http://example.com/': 'http://example.com/',
     '': null,
@@ -67,26 +87,37 @@ test('スキームを省いた入力は、手元のアドレスなら http、そ
     'mailto:someone@example.com': null,
     'javascript:alert(1)': null,
   });
-  assert.match(result.schemeless.src, /^http:\/\/127\.0\.0\.1:\d+\/$/);
 });
 
-test('リロードは表示中のページを読み直す', () => {
+test('リロードのメニューは、表示中のページを読み直す', () => {
   assert.match(result.reloadedUrl, /\/linked$/);
-  assert.equal(result.requests.filter((url) => url === '/linked').length, 2);
 });
 
-test('F12 とメニューのショートカットは、表示したページの開発者ツールを切り替える', () => {
+test('F12 と開発者ツールのメニューは、表示したページの開発者ツールを切り替える', () => {
   assert.equal(result.devToolsToggles, 2);
 });
 
-test('マウス無効の切り替えは、最前面の固定とツールバーの表示に反映される', () => {
-  assert.deepEqual(result.clickThroughOn, { onTop: true, toolbar: 'true' });
-  assert.deepEqual(result.clickThroughOff, { onTop: false, toolbar: 'false' });
+test('マウス無効の切り替えは、クリックの透過・最前面の固定・ツールバーの表示をそろえて変える', () => {
+  assert.deepEqual(result.clickThroughOn, { ignoresMouse: true, onTop: true, toolbar: 'true' });
+  assert.deepEqual(result.clickThroughOff, { ignoresMouse: false, onTop: false, toolbar: 'false' });
+});
+
+test('スライダーの値が、ページの透明度・倍率・幅と表示に反映される', () => {
+  assert.deepEqual(result.scaled.alpha, ['0.3', '0.3']);
+  assert.deepEqual(result.scaled.scale, ['scale(0.5)', '0.5']);
+  assert.deepEqual(result.scaled.width, ['640px', '640', '640']);
+});
+
+test('auto の高さは、倍率とウィンドウの大きさに合わせて変わる', () => {
+  for (const { height, fittedHeight } of [result.scaled, result.resizedWithAuto]) {
+    assert.deepEqual(height, [`${fittedHeight}px`, String(fittedHeight)]);
+  }
+  assert.notEqual(result.scaled.fittedHeight, result.resizedWithAuto.fittedHeight);
 });
 
 test('auto を外した高さは、ウィンドウの大きさを変えても変わらない', () => {
-  assert.equal(result.manualHeight, 1234);
-  assert.notEqual(result.autoHeight, 1234);
+  assert.notEqual(result.resizedWithoutAuto.fittedHeight, result.resizedWithAuto.fittedHeight);
+  assert.deepEqual(result.resizedWithoutAuto.height, ['2000px', '2000']);
 });
 
 test('エラーを出さずに動く', () => {

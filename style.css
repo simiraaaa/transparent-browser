@@ -41,6 +41,8 @@ form[data-disable_mouse=true] input {
   color: black;
 }
 #wrapper {
+  /* 無いと、縮小で縦に伸びた webview に押されて、ツールバーの分だけ高くなる */
+  min-height: 0;
   transform-origin: top center;
 }
 webview {
