@@ -2,12 +2,16 @@ const path = require('path');
 const {
   app,
   BrowserWindow,
+  dialog,
   globalShortcut,
   Menu,
+  net,
   session,
+  shell,
 } = require('electron');
 const { buildMenu } = require('./menu');
 const { restrictPermissions } = require('./permissions');
+const { notifyUpdate } = require('./update-notice');
 
 let mainWindow = null;
 let guest = null;
@@ -60,4 +64,16 @@ app.on('ready', () => {
     mainWindow = null;
     app.quit();
   });
+
+  if (app.isPackaged) {
+    notifyUpdate({
+      fetch: (url, options) => net.fetch(url, options),
+      showMessageBox: (options) => dialog.showMessageBox(options),
+      openExternal: (url) => shell.openExternal(url),
+      currentVersion: app.getVersion(),
+      skippedVersionFile: path.join(app.getPath('userData'), 'skipped-version.txt'),
+    }).catch((error) => {
+      console.warn('更新を確かめられなかった:', error.message);
+    });
+  }
 });
