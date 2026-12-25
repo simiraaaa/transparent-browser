@@ -141,6 +141,14 @@ test('配布したアプリの Help メニューから、4 つのライセンス
   ]);
 });
 
+test('配布したアプリは、起動時に新しいリリースを知らせ、飛ばしたバージョンを覚える', () => {
+  assert.deepEqual(result.updateNotice, {
+    urls: ['https://api.github.com/repos/simiraaaa/transparent-browser/releases/latest'],
+    messages: ['新しいバージョン v999.0.0 があります'],
+    skippedVersion: 'v999.0.0',
+  });
+});
+
 test('THIRD_PARTY_NOTICES.txt は、同梱する Chromium のバージョンを指している', () => {
   const notices = fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.txt'), 'utf8');
   assert.equal(notices.match(/^Chromium ([\d.]+)/m)[1], result.chromiumVersion);

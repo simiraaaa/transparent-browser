@@ -1,4 +1,5 @@
 // 本物の main.js を、ウィンドウを表示せずグローバルショートカットも奪わずに動かし、観測結果を 1 行の JSON で出す。
+const fs = require('fs');
 const Module = require('module');
 const http = require('http');
 const path = require('path');
@@ -23,6 +24,7 @@ let externalLaunch = 'no handler';
 let ignoresMouse = false;
 const shortcuts = {};
 const errors = [];
+const updateNotice = { urls: [], messages: [] };
 class HiddenWindow extends electron.BrowserWindow {
   constructor(options) {
     super({ ...options, show: false });
@@ -44,6 +46,19 @@ const overrides = {
     },
   }),
   BrowserWindow: HiddenWindow,
+  // 起動時の更新の確認には、新しいリリースがあると答え、「このバージョンは飛ばす」を選ぶ。
+  net: {
+    fetch: async (url) => {
+      updateNotice.urls.push(url);
+      return new Response(JSON.stringify({ tag_name: 'v999.0.0' }));
+    },
+  },
+  dialog: {
+    showMessageBox: async ({ message }) => {
+      updateNotice.messages.push(message);
+      return { response: 2 };
+    },
+  },
   globalShortcut: {
     register: (accelerator, callback) => {
       shortcuts[accelerator] = callback;
@@ -254,6 +269,10 @@ const run = async () => {
     ...await checkClickThrough(context),
     ...await checkControls(context),
     licenseMenu: readLicenseMenu(),
+    updateNotice: {
+      ...updateNotice,
+      skippedVersion: fs.readFileSync(path.join(app.getPath('userData'), 'skipped-version.txt'), 'utf8'),
+    },
     chromiumVersion: process.versions.chrome,
     requests,
     errors,
