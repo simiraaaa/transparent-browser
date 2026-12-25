@@ -24,8 +24,8 @@ after(() => {
   fs.rmSync(userData, { recursive: true, force: true });
 });
 
-test('入力した http の URL を開く', () => {
-  assert.match(result.loaded.src, /\/first$/);
+test('スキームを省いて入力した URL を開く', () => {
+  assert.match(result.loaded.src, /^http:\/\/127\.0\.0\.1:\d+\/first$/);
   assert.ok(result.requests.includes('/first'));
 });
 
@@ -67,4 +67,71 @@ test('http と https 以外の URL は開かず、入力し直せる', () => {
 
 test('URL の警告は、ページを移動して欄が書き換わると消える', () => {
   assert.equal(result.linked.valid, true);
+});
+
+test('スキームを省いた入力は、手元のアドレスなら http、それ以外は https で開く', () => {
+  assert.deepEqual(result.webUrls, {
+    'localhost:3000': 'http://localhost:3000/',
+    '[::1]:3000': 'http://[::1]:3000/',
+    '192.168.0.10:8080/path': 'http://192.168.0.10:8080/path',
+    'my-mac.local': 'http://my-mac.local/',
+    'my-mac.local.:3000': 'http://my-mac.local.:3000/',
+    intranet: 'http://intranet/',
+    'example.com': 'https://example.com/',
+    'example.com/a?b=c': 'https://example.com/a?b=c',
+    'example.com:80/a': 'https://example.com:80/a',
+    'example.com:8080': 'https://example.com:8080/',
+    'example.com?q=1': 'https://example.com/?q=1',
+    '日本語.jp/ページ': 'https://xn--wgv71a119e.jp/%E3%83%9A%E3%83%BC%E3%82%B8',
+    ' https://example.com/ ': 'https://example.com/',
+    'http://example.com/': 'http://example.com/',
+    '': null,
+    'file:///etc/hosts': null,
+    'mailto:someone@example.com': null,
+    'mailto:123@example.com': null,
+    'someone@example.com': null,
+    '/example.com/a': null,
+    'foo bar': null,
+    'javascript:alert(1)': null,
+  });
+});
+
+test('リロードのメニューは、表示中のページを読み直す', () => {
+  assert.match(result.reloadedUrl, /\/linked$/);
+});
+
+test('F12 と開発者ツールのメニューは、表示したページの開発者ツールを切り替える', () => {
+  assert.equal(result.devToolsToggles, 2);
+});
+
+test('マウス無効の切り替えは、クリックの透過・最前面の固定・ツールバーの表示をそろえて変える', () => {
+  assert.deepEqual(result.clickThroughOn, { ignoresMouse: true, onTop: true, toolbar: 'true' });
+  assert.deepEqual(result.clickThroughOff, { ignoresMouse: false, onTop: false, toolbar: 'false' });
+});
+
+test('スライダーの値が、ページの透明度・倍率・幅と表示に反映される', () => {
+  assert.deepEqual(result.scaled.alpha, ['0.3', '0.3']);
+  assert.deepEqual(result.scaled.scale, ['scale(0.5)', '0.5']);
+  assert.deepEqual(result.scaled.width, ['640px', '640', '640']);
+});
+
+test('auto の高さは、倍率とウィンドウの大きさに合わせて変わる', () => {
+  for (const { height, fittedHeight } of [result.scaled, result.resizedWithAuto]) {
+    assert.deepEqual(height, [`${fittedHeight}px`, String(fittedHeight)]);
+  }
+  assert.notEqual(result.scaled.fittedHeight, result.resizedWithAuto.fittedHeight);
+});
+
+test('高さが小数になる倍率でも、URL を開ける', () => {
+  assert.match(result.fractionalHeight[1], /\./);
+  assert.match(result.submitted.src, /\/fractional$/);
+});
+
+test('auto を外した高さは、ウィンドウの大きさを変えても変わらない', () => {
+  assert.notEqual(result.resizedWithoutAuto.fittedHeight, result.resizedWithAuto.fittedHeight);
+  assert.deepEqual(result.resizedWithoutAuto.height, ['2000px', '2000']);
+});
+
+test('エラーを出さずに動く', () => {
+  assert.deepEqual(result.errors, []);
 });

@@ -1,23 +1,28 @@
+const path = require('path');
 const {
   app,
   BrowserWindow,
   globalShortcut,
+  Menu,
   session,
 } = require('electron');
+const { buildMenu } = require('./menu');
 const { restrictPermissions } = require('./permissions');
 
 let mainWindow = null;
+let guest = null;
 
-app.on('window-all-closed', function() {
+app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
   }
 });
 
-app.on('ready', function() {
+app.on('ready', () => {
   restrictPermissions(session.defaultSession);
+  Menu.setApplicationMenu(buildMenu(() => guest));
 
-  var disableMouse = false;
+  let disableMouse = false;
   // PCのグローバルショートカットキーを上書き
   // マウス無効最前面トグル
   globalShortcut.register('CommandOrControl+M', () => {
@@ -27,12 +32,12 @@ app.on('ready', function() {
     // 最前面のトグル
     mainWindow.setAlwaysOnTop(disableMouse);
     mainWindow.focus();
-    mainWindow.webContents.executeJavaScript(`setDisableMouse(${disableMouse})`);
+    mainWindow.webContents.send('disable-mouse-changed', disableMouse);
   });
+
   mainWindow = new BrowserWindow({
     webPreferences: {
-      // webSecurity: false,
-      // allowRunningInsecureContent: true,
+      preload: path.join(__dirname, 'preload.js'),
       // webview タグを使うには必要
       webviewTag: true,
     },
@@ -42,12 +47,13 @@ app.on('ready', function() {
     transparent: true,
     // 影なし
     hasShadow: false,
-    
-    // frame: false,
   });
-  mainWindow.loadURL(`file://${__dirname}/frame.html?{}`);
-  
-  mainWindow.on('closed', function() {
+  mainWindow.webContents.on('did-attach-webview', (_event, contents) => {
+    guest = contents;
+  });
+  mainWindow.loadFile(path.join(__dirname, 'frame.html'));
+
+  mainWindow.on('closed', () => {
     mainWindow = null;
     app.quit();
   });
