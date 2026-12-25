@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
       - run: npx install-electron
       - run: npm test
       - run: npm run dist
+      - run: npm run test:dist
       - name: チェックサムを作る
         working-directory: dist
         run: shasum -a 256 *.dmg *.zip > SHA256SUMS.txt

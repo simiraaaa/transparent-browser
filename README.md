@@ -41,8 +41,11 @@ Node.js 22.12 以降が要る。
 | `npm start` | アプリを起動する |
 | `npm test` | テストを流す |
 | `npm run dist` | `dist/` に `.dmg` と `.zip` を作る |
+| `npm run test:dist` | `dist/` に作ったアプリの中身でテストを流す |
 
-Electron のバージョンを上げたら、`THIRD_PARTY_NOTICES.txt` のバージョンとリンクも合わせる。
+Electron のバージョンを上げたら、`THIRD_PARTY_NOTICES.txt` も合わせる。
+Electron と Chromium のバージョンはテストが確かめる。
+FFmpeg のリンクは確かめないので、`https://chromium.googlesource.com/chromium/src/+/refs/tags/<Chromium のバージョン>/DEPS` にある `ffmpeg_revision` に書き換える。
 
 ### リリース
 

@@ -9,6 +9,6 @@ module.exports = ({ appOutDir, packager }) => {
     .map(({ file }) => file)
     .filter((file) => !(fs.statSync(path.join(resources, file), { throwIfNoEntry: false })?.size > 0));
   if (missing.length > 0) {
-    throw new Error(`ライセンス表記がアプリに入っていない: ${missing.join(', ')}`);
+    throw new Error(`ライセンス表記がアプリに無いか、中身が空: ${missing.join(', ')}`);
   }
 };

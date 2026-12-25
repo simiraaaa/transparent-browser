@@ -120,6 +120,20 @@ test('auto を外した高さは、ウィンドウの大きさを変えても変
   assert.deepEqual(result.resizedWithoutAuto.height, ['2000px', '2000']);
 });
 
+test('配布したアプリの Help メニューから、4 つのライセンス表記を開ける', () => {
+  assert.deepEqual(result.licenseMenu, [
+    ['transparent-browser License', '/licenses/LICENSE.txt'],
+    ['Third-Party Notices', '/licenses/THIRD_PARTY_NOTICES.txt'],
+    ['Electron License', '/licenses/LICENSE.electron.txt'],
+    ['Chromium Licenses', '/licenses/LICENSES.chromium.html'],
+  ]);
+});
+
+test('THIRD_PARTY_NOTICES.txt は、同梱する Chromium のバージョンを指している', () => {
+  const notices = fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.txt'), 'utf8');
+  assert.equal(notices.match(/^Chromium ([\d.]+)/m)[1], result.chromiumVersion);
+});
+
 test('エラーを出さずに動く', () => {
   assert.deepEqual(result.errors, []);
 });

@@ -5,7 +5,8 @@ const path = require('path');
 const electron = require('electron');
 
 const { app, Menu, webContents } = electron;
-const mainPath = path.join(__dirname, '..', '..', 'main.js');
+const appDir = path.resolve(process.env.APP_DIR ?? path.join(__dirname, '..', '..'));
+const mainPath = path.join(appDir, 'main.js');
 
 const finish = (result) => {
   process.stdout.write(`\nRESULT ${JSON.stringify(result)}\n`, () => app.exit(0));
@@ -126,6 +127,15 @@ const checkMenu = async ({ guest }) => {
   return { reloadedUrl: guest.getURL(), devToolsToggles };
 };
 
+const readLicenseMenu = () => {
+  const { buildMenu } = require(path.join(appDir, 'menu.js'));
+  const opened = [];
+  electron.shell.openPath = (file) => opened.push(file);
+  const { submenu } = buildMenu({ getGuest: () => null, licenseDir: '/licenses' }).items.find(({ role }) => role === 'help');
+  submenu.items.forEach((item) => item.click());
+  return submenu.items.map(({ label }, index) => [label, opened[index]]);
+};
+
 const checkClickThrough = async ({ inHost }) => {
   const toggle = async () => {
     shortcuts['CommandOrControl+M']();
@@ -226,6 +236,8 @@ const run = async () => {
     ...await checkMenu(context),
     ...await checkClickThrough(context),
     ...await checkControls(context),
+    licenseMenu: readLicenseMenu(),
+    chromiumVersion: process.versions.chrome,
     requests,
     errors,
   };
