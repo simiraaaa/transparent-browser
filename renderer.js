@@ -21,10 +21,9 @@ const toWebUrl = (input) => {
   if (hasScheme) {
     return /^https?:\/\//i.test(text) ? URL.parse(text)?.href ?? null : null;
   }
-  const url = URL.parse(`http://${text}`);
-  if (!url) return null;
-  if (!isLocalHost(url.hostname)) url.protocol = 'https:';
-  return url.href;
+  const hostname = URL.parse(`http://${text}`)?.hostname;
+  if (!hostname) return null;
+  return URL.parse(`${isLocalHost(hostname) ? 'http' : 'https'}://${text}`)?.href ?? null;
 };
 
 const setOpacity = (value) => {
@@ -74,7 +73,7 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   const url = toWebUrl(urlInput.value);
   if (!url) {
-    urlInput.setCustomValidity('http:// か https:// の URL を入力してください');
+    urlInput.setCustomValidity('開けない URL です (開けるのは http と https だけ)');
     urlInput.reportValidity();
     return;
   }
@@ -82,6 +81,7 @@ form.addEventListener('submit', (event) => {
 });
 webview.addEventListener('dom-ready', () => {
   urlInput.value = webview.getURL();
+  urlInput.setCustomValidity('');
 });
 
 window.mainProcess.onDisableMouseChanged((disabled) => {

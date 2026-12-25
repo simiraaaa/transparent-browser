@@ -17,13 +17,20 @@ process.on('uncaughtException', fail);
 process.on('unhandledRejection', fail);
 
 let mainWindow;
+let requestHandler;
 let externalLaunch = 'no handler';
+let ignoresMouse = false;
 const shortcuts = {};
 const errors = [];
 class HiddenWindow extends electron.BrowserWindow {
   constructor(options) {
     super({ ...options, show: false });
     this.focus = () => {};
+    const setIgnoreMouseEvents = this.setIgnoreMouseEvents.bind(this);
+    this.setIgnoreMouseEvents = (ignore, ...rest) => {
+      ignoresMouse = ignore;
+      setIgnoreMouseEvents(ignore, ...rest);
+    };
     mainWindow = this;
   }
 }
@@ -55,10 +62,14 @@ const waitFor = async (label, check) => {
 
 const urlInputs = [
   'localhost:3000',
+  '[::1]:3000',
   '192.168.0.10:8080/path',
   'my-mac.local',
+  'intranet',
   'example.com',
   'example.com/a?b=c',
+  'example.com:80/a',
+  'example.com:8080',
   ' https://example.com/ ',
   'http://example.com/',
   '',
@@ -72,6 +83,98 @@ const server = http.createServer((req, res) => {
   res.setHeader('content-type', 'text/html');
   res.end('<title>guest</title><p>guest</p>');
 });
+
+const checkUrlBox = async ({ guest, inHost, origin, submitUrl }) => {
+  const isAt = (url) => guest.getURL() === `${origin}${url}` && !guest.isLoading();
+  const fileUrl = await submitUrl('file:///etc/hosts');
+  const recovered = await submitUrl(`${origin}/second`);
+  await waitFor('second page', () => isAt('/second'));
+
+  await submitUrl('file:///etc/hosts');
+  await guest.executeJavaScript("location.href = '/linked'; 0");
+  await waitFor('linked page', () => isAt('/linked'));
+  const linked = await waitFor('URL box update', () => inHost(`(() => {
+    const input = document.getElementById('url');
+    return input.value.endsWith('/linked') && { valid: input.checkValidity() };
+  })()`));
+
+  return {
+    fileUrl,
+    recovered,
+    linked,
+    webUrls: await inHost(`Object.fromEntries(${JSON.stringify(urlInputs)}.map((input) => [input, toWebUrl(input)]))`),
+  };
+};
+
+const checkMenu = async ({ guest }) => {
+  const pickMenu = (accelerator) => Menu.getApplicationMenu().items
+    .flatMap((item) => item.submenu?.items ?? [])
+    .find((item) => item.accelerator === accelerator)
+    ?.click();
+
+  const path = new URL(guest.getURL()).pathname;
+  const count = () => requests.filter((requested) => requested === path).length;
+  const before = count();
+  pickMenu('CmdOrCtrl+R');
+  await waitFor('reload', () => count() === before + 1 && !guest.isLoading());
+
+  let devToolsToggles = 0;
+  guest.toggleDevTools = () => { devToolsToggles += 1; };
+  pickMenu('F12');
+  pickMenu(process.platform === 'darwin' ? 'Alt+Command+I' : 'Ctrl+Shift+I');
+
+  return { reloadedUrl: guest.getURL(), devToolsToggles };
+};
+
+const checkClickThrough = async ({ inHost }) => {
+  const toggle = async () => {
+    shortcuts['CommandOrControl+M']();
+    return {
+      ignoresMouse,
+      onTop: mainWindow.isAlwaysOnTop(),
+      toolbar: await inHost("document.getElementById('form').dataset.disable_mouse"),
+    };
+  };
+  return { clickThroughOn: await toggle(), clickThroughOff: await toggle() };
+};
+
+const checkControls = async ({ inHost }) => {
+  const input = (id, value) => inHost(`(() => {
+    const element = document.getElementById('${id}');
+    element.value = ${value};
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const read = () => inHost(`(() => {
+    const byId = (id) => document.getElementById(id);
+    const { style } = byId('webview');
+    return {
+      alpha: [style.opacity, byId('alpha').textContent],
+      scale: [style.transform, byId('scale').textContent],
+      width: [byId('wrapper').style.width, byId('width').value, byId('rangeWidth').value],
+      height: [style.height, byId('height').value],
+      fittedHeight: byId('wrapper').offsetHeight / Number(byId('scale').textContent),
+    };
+  })()`);
+  const resize = async (height) => {
+    await inHost("window.resized = new Promise((resolve) => window.addEventListener('resize', () => setTimeout(resolve), { once: true })); 0");
+    mainWindow.setSize(800, height);
+    await inHost('window.resized');
+  };
+
+  await input('rangeAlpha', 0.3);
+  await input('rangeWidth', 640);
+  await input('rangeScale', 0.5);
+  const scaled = await read();
+  await resize(600);
+  const resizedWithAuto = await read();
+
+  await inHost("document.getElementById('autoHeight').click()");
+  await input('height', 2000);
+  await resize(700);
+  const resizedWithoutAuto = await read();
+
+  return { scaled, resizedWithAuto, resizedWithoutAuto };
+};
 
 const run = async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -87,13 +190,8 @@ const run = async () => {
     document.getElementById('form').requestSubmit();
     return { src: document.querySelector('webview').src, message: input.validationMessage };
   })()`);
-  const pickMenu = (accelerator) => Menu.getApplicationMenu().items
-    .flatMap((item) => item.submenu?.items ?? [])
-    .find((item) => item.accelerator === accelerator)
-    ?.click();
-  const requestCount = (url) => requests.filter((requested) => requested === url).length;
 
-  const loaded = await submitUrl(`${origin}/first`);
+  const loaded = await submitUrl(`${origin.replace('http://', '')}/first`);
   const guest = await waitFor('guest page', () => webContents.getAllWebContents()
     .find((contents) => contents.getType() === 'webview' && contents.getURL() === `${origin}/first` && !contents.isLoading()));
 
@@ -104,57 +202,32 @@ const run = async () => {
   ).then(Object.fromEntries)`);
   const notificationRequest = await guest.executeJavaScript('Notification.requestPermission()', true);
 
+  const requestedPermissions = Object.fromEntries(
+    ['media', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'fullscreen', 'clipboard-sanitized-write'].map((permission) => {
+      let answer = 'no handler';
+      requestHandler?.(guest, permission, (granted) => { answer = granted; }, {});
+      return [permission, answer];
+    }),
+  );
+
   if (externalLaunch !== 'no handler') {
     await guest.executeJavaScript("location.href = 'transparent-browser-test://open'; 0");
     await waitFor('external launch request', () => externalLaunch !== 'not requested');
   }
 
-  await guest.executeJavaScript("location.href = '/linked'; 0");
-  await waitFor('linked page', () => requestCount('/linked') === 1 && !guest.isLoading());
-  pickMenu('CmdOrCtrl+R');
-  await waitFor('reload', () => requestCount('/linked') === 2 && !guest.isLoading());
-
-  let devToolsToggles = 0;
-  guest.toggleDevTools = () => { devToolsToggles += 1; };
-  pickMenu('F12');
-  pickMenu(process.platform === 'darwin' ? 'Alt+Command+I' : 'Ctrl+Shift+I');
-
-  const readClickThrough = async () => ({
-    onTop: mainWindow.isAlwaysOnTop(),
-    toolbar: await inHost("document.getElementById('form').dataset.disable_mouse"),
-  });
-  shortcuts['CommandOrControl+M']();
-  const clickThroughOn = await readClickThrough();
-  shortcuts['CommandOrControl+M']();
-  const clickThroughOff = await readClickThrough();
-
-  const heightAfterResize = (auto) => inHost(`(() => {
-    const checkbox = document.getElementById('autoHeight');
-    if (checkbox.checked !== ${auto}) checkbox.click();
-    const height = document.getElementById('height');
-    height.value = 1234;
-    height.dispatchEvent(new Event('input', { bubbles: true }));
-    window.dispatchEvent(new Event('resize'));
-    return Number(height.value);
-  })()`);
-
+  const context = { guest, inHost, origin, submitUrl };
   return {
     loaded,
-    errors,
-    reloadedUrl: guest.getURL(),
-    devToolsToggles,
-    clickThroughOn,
-    clickThroughOff,
-    manualHeight: await heightAfterResize(false),
-    autoHeight: await heightAfterResize(true),
-    webUrls: await inHost(`Object.fromEntries(${JSON.stringify(urlInputs)}.map((input) => [input, toWebUrl(input)]))`),
-    requests,
     permissions,
     notificationRequest,
+    requestedPermissions,
     externalLaunch,
-    fileUrl: await submitUrl('file:///etc/hosts'),
-    recovered: await submitUrl(`${origin}/second`),
-    schemeless: await submitUrl(origin.replace('http://', '')),
+    ...await checkUrlBox(context),
+    ...await checkMenu(context),
+    ...await checkClickThrough(context),
+    ...await checkControls(context),
+    requests,
+    errors,
   };
 };
 
@@ -165,13 +238,13 @@ app.on('ready', () => {
   session.webRequest.onBeforeRequest(
     { urls: ['http://*/*', 'https://*/*'] },
     ({ url }, callback) => {
-      const isTestServer = new URL(url).host === `127.0.0.1:${server.address()?.port}`;
-      callback({ cancel: !isTestServer });
+      callback({ cancel: new URL(url).host !== `127.0.0.1:${server.address()?.port}` });
     },
   );
   // 外部アプリの起動は、アプリの答えを記録したうえで必ず止める (許可すると OS のダイアログが出る)。
   const setHandler = session.setPermissionRequestHandler.bind(session);
   session.setPermissionRequestHandler = (handler) => {
+    requestHandler = handler;
     externalLaunch = 'not requested';
     setHandler((contents, permission, callback, details) => {
       handler(contents, permission, (granted) => {
