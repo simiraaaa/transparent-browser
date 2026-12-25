@@ -47,8 +47,48 @@ test('サイトのコピーボタンは使える', () => {
 });
 
 test('http と https 以外の URL は開かず、入力し直せる', () => {
-  assert.match(result.fileUrl.src, /\/first$/);
+  assert.equal(result.fileUrl.src, result.reloadedUrl);
   assert.notEqual(result.fileUrl.message, '');
   assert.match(result.recovered.src, /\/second$/);
   assert.equal(result.recovered.message, '');
+});
+
+test('スキームを省いた入力は、手元のアドレスなら http、それ以外は https で開く', () => {
+  assert.deepEqual(result.webUrls, {
+    'localhost:3000': 'http://localhost:3000/',
+    '192.168.0.10:8080/path': 'http://192.168.0.10:8080/path',
+    'my-mac.local': 'http://my-mac.local/',
+    'example.com': 'https://example.com/',
+    'example.com/a?b=c': 'https://example.com/a?b=c',
+    ' https://example.com/ ': 'https://example.com/',
+    'http://example.com/': 'http://example.com/',
+    '': null,
+    'file:///etc/hosts': null,
+    'mailto:someone@example.com': null,
+    'javascript:alert(1)': null,
+  });
+  assert.match(result.schemeless.src, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+});
+
+test('リロードは表示中のページを読み直す', () => {
+  assert.match(result.reloadedUrl, /\/linked$/);
+  assert.equal(result.requests.filter((url) => url === '/linked').length, 2);
+});
+
+test('F12 とメニューのショートカットは、表示したページの開発者ツールを切り替える', () => {
+  assert.equal(result.devToolsToggles, 2);
+});
+
+test('マウス無効の切り替えは、最前面の固定とツールバーの表示に反映される', () => {
+  assert.deepEqual(result.clickThroughOn, { onTop: true, toolbar: 'true' });
+  assert.deepEqual(result.clickThroughOff, { onTop: false, toolbar: 'false' });
+});
+
+test('auto を外した高さは、ウィンドウの大きさを変えても変わらない', () => {
+  assert.equal(result.manualHeight, 1234);
+  assert.notEqual(result.autoHeight, 1234);
+});
+
+test('エラーを出さずに動く', () => {
+  assert.deepEqual(result.errors, []);
 });

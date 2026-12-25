@@ -1,5 +1,7 @@
-const { ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer } = require('electron');
 
-global.toggleDevTools = () => {
-  ipcRenderer.sendToHost('call', 'toggleDevTools');
-};
+contextBridge.exposeInMainWorld('mainProcess', {
+  onDisableMouseChanged: (listener) => {
+    ipcRenderer.on('disable-mouse-changed', (_event, disabled) => listener(disabled));
+  },
+});

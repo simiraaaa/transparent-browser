@@ -2,266 +2,45 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/meltline@0.1.10/meltline.css">
+  <!-- style-src の 'unsafe-inline' は、webview タグが内部で使うインラインスタイルに要る -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <link rel="stylesheet" href="style.css">
   <title>transparent browser</title>
 </head>
 <body>
   <div class="f flex-column fm h100per w100vw">
-    <form class="f w-full flex-fixed px10" action="/" id="form" data-disable_mouse="false">
-      <input type="url" class="input bg-white fs14 w50per mr10" placeholder="URLを入力" id="url">
+    <form class="f w-full flex-fixed px10" id="form" data-disable_mouse="false">
+      <input type="text" inputmode="url" spellcheck="false" class="input bg-white fs14 w50per mr10" placeholder="URLを入力" id="url">
       <button class="hide"></button>
       <div class="mr10 py4">
         <div class="fs10 text-center mb4">alpha: <span id="alpha">0.5</span></div>
-        <input class="w70" type="range" id="rangeAlpha" min="0" max="1" step="0.01" value="0.5" oninput="changeOpacity(event)">
+        <input class="w70" type="range" id="rangeAlpha" min="0" max="1" step="0.01" value="0.5">
       </div>
       <div class="mr10 py4">
         <div class="fs10 text-center mb4">scale: <span id="scale">1</span></div>
-        <input class="w70" type="range" id="rangeScale" min="0.1" max="1" step="0.1" value="1" oninput="changeScale(event)">
+        <input class="w70" type="range" id="rangeScale" min="0.1" max="1" step="0.1" value="1">
       </div>
       <div class="mr10 py4">
-        <div class="fs10 text-center mb4 f">width: <input id="width" class="w50 input bg-white fs10 p0" type="number" pattern="\d" value="1024" oninput="changeWidth(event)"></div>
-        <input class="w100" type="range" id="rangeWidth" min="320" max="1600" step="5" value="1024" oninput="changeWidth(event)">
+        <div class="fs10 text-center mb4 f">width: <input id="width" class="w50 input bg-white fs10 p0" type="number"></div>
+        <input class="w100" type="range" id="rangeWidth" min="320" max="1600" step="5">
       </div>
 
       <div class="mr10 py4">
         <div class="fs10 text-center mb4 f fm">
-          height: <input id="height" class="mr4 w50 input bg-white fs10 p0" type="number" pattern="\d" oninput="changeHeight(event)">
+          height: <input id="height" class="mr4 w50 input bg-white fs10 p0" type="number">
           <label>
-            <input type="checkbox" class="mr2" id="autoHeight" checked onchange="changeAutoHeight(event)"> auto
+            <input type="checkbox" class="mr2" id="autoHeight" checked> auto
           </label>
         </div>
-        <input type="range" id="rangeHeight" min="300" max="3000" step="5" oninput="changeHeight(event)">
+        <input type="range" id="rangeHeight" min="300" max="3000" step="5">
       </div>
 
     </form>
     <div class="s-full" id="wrapper">
-      <webview autosize src="http://localhost:3000" id="f" class="s-full" preload="preload.js"></webview>
+      <webview id="webview" class="s-full"></webview>
     </div>
-    <style>
-      form[data-disable_mouse=false] {
-        background-color: whitesmoke;
-      }
-      form[data-disable_mouse=true] {
-        background-color: gray;
-        color: white;
-        opacity: 0.5;
-      }
-      form[data-disable_mouse=true] input {
-        color: black;
-      }
-      #wrapper {
-        transform-origin: top center;
-      }
-      webview {
-        opacity: 0.5;
-        transform-origin: top center;
-      }
-      html {
-        width: 100%;
-        height: 100%;
-      }
-      body {
-        border: 1px solid blue;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-      }
-    </style>
   </div>
 
-  <script>
-    [
-      'f',
-      'url',
-      'wrapper',
-      'alpha',
-      'scale',
-      'width',
-      'height',
-      'rangeAlpha',
-      'rangeScale',
-      'rangeWidth',
-      'rangeHeight',
-      'form',
-      'autoHeight',
-    ].forEach(id => {
-      window[id] = document.getElementById(id);
-    });
-
-    var query = JSON.parse(decodeURIComponent(location.search.slice(1)));
-    setDisableMouse = (disable) => {
-      var color = 'black';
-      form.dataset.disable_mouse = '' + disable;
-      if (!disable) {
-        color = 'blue';
-      }
-      document.body.style.borderColor = color;
-    };
-    reload = () => {
-      f.reload();
-    };
-    save = () => {
-      history.replaceState(null, null, '?' + JSON.stringify(query));
-    };
-    url.addEventListener('input', () => {
-      url.setCustomValidity('');
-    });
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!/^https?:\/\//i.test(url.value)) {
-        url.setCustomValidity('http:// か https:// で始まる URL を入力してください');
-        url.reportValidity();
-        return;
-      }
-      f.src = url.value;
-      query.url = f.src;
-      save();
-    });
-    changeOpacity = (e) => {
-      f.style.opacity = e.currentTarget.value;
-      alpha.textContent = e.currentTarget.value;
-      query.alpha = e.currentTarget.value;
-      save();
-    };
-    changeScale = (e) => {
-      f.style.transform = `scale(${e.currentTarget.value})`;
-      scale.textContent = e.currentTarget.value;
-      query.scale = e.currentTarget.value;
-      if (autoHeight.checked) {
-        changeHeight({
-          currentTarget: {
-            value: wrapper.offsetHeight / query.scale,
-          },
-        });
-      }
-      save();
-    };
-    changeWidth = (e) => {
-      wrapper.style.width = `${e.currentTarget.value}px`;
-      width.value = e.currentTarget.value;
-      rangeWidth.value = e.currentTarget.value;
-      query.width = e.currentTarget.value;
-      save();
-    };
-    changeHeight = (e) => {
-      f.style.height = `${e.currentTarget.value}px`;
-      height.value = e.currentTarget.value;
-      rangeHeight.value = e.currentTarget.value;
-      query.height = e.currentTarget.value;
-      save();
-    };
-    changeAutoHeight = (e) => {
-      var t = e.currentTarget;
-      if (t.checked) {
-        changeHeight({
-          currentTarget: {
-            value: wrapper.offsetHeight / query.scale,
-          },
-        });
-      }
-    };
-    onresize = e => {
-      changeHeight({
-        currentTarget: {
-          value: wrapper.offsetHeight / query.scale,
-        },
-      });
-    };
-
-    toggleDevTools = () => {
-      if (f.isDevToolsOpened()) {
-        f.closeDevTools();
-      }
-      else {
-        f.openDevTools();
-      }
-    };
-
-    // init
-    f.src = query.url = query.url || "http://localhost:3000";
-    alpha.textContent = query.alpha = query.alpha || '0.5';
-    scale.textContent = query.scale = query.scale || '1';
-    width.value = query.width = query.width || innerWidth + '';
-    height.value = query.height = query.height || wrapper.offsetHeight + '';
-    f.style.opacity = query.alpha;
-    f.style.transform = `scale(${query.scale})`;
-    wrapper.style.width = `${width.value}px`;
-    f.style.height = `${height.value}px`;
-    rangeAlpha.value = query.alpha;
-    rangeScale.value = query.scale;
-    rangeWidth.value = query.width;
-    rangeHeight.value = query.height;
-
-    onkeydown = (e) => {
-      // neutral
-      var fm = {};
-      var keyCode = e.keyCode;
-      var keyFromKeyCode = String.fromCharCode(keyCode).toLocaleLowerCase();
-      var callKey = e.key;
-      var call = () => {
-        var f = fm[callKey];
-        f && f();
-      };
-      if (e.metaKey) {
-        if (e.altKey) {
-          callKey = keyFromKeyCode;
-          fm = {
-            i() {
-              e.preventDefault();
-              toggleDevTools();
-            },
-          };
-          return call();
-        }
-        // meta + Shift
-        if (e.shiftKey) {
-          fm = {
-            r() {
-              e.preventDefault();
-              reload();
-            },
-          };
-          return call();
-        }
-        // meta
-        fm = {
-          r() {
-            e.preventDefault();
-            reload();
-          },
-        };
-        return call();
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return ;
-      fm = {
-        F12() {
-          e.preventDefault();
-          toggleDevTools();
-        },
-      };
-      call();
-    };
-    f.addEventListener('dom-ready', () => {
-      url.value = f.getURL();
-      f.getWebContents().executeJavaScript(`window.addEventListener('keydown', (e) => {
-        var reload = () => {
-          location.reload();
-        };
-        (${onkeydown.toString()})(e);
-      });`);
-    });
-    f.addEventListener('ipc-message', (event) => {
-      var fm = {
-        call(func) {
-          window[func]();
-        },
-      };
-      var f = fm[event.channel];
-      f && f.apply(null, event.args);
-    });
-  </script>
-
+  <script src="renderer.js"></script>
 </body>
 </html>
