@@ -41,6 +41,7 @@ Node.js 22.12 以降が要る。
 | `npm start` | アプリを起動する |
 | `npm test` | テストを流す |
 | `npm run dist` | `dist/` に `.dmg` と `.zip` を作る |
+| `npm run ffmpeg-source` | リリースに添付する FFmpeg の対応ソースを `dist/` に集める |
 | `npm run test:dist` | `dist/` に作ったアプリの中身でテストを流す |
 
 Electron のバージョンを上げたら、`THIRD_PARTY_NOTICES.txt` も合わせる。
@@ -50,7 +51,7 @@ FFmpeg のリンクは確かめないので、`https://chromium.googlesource.com
 ### リリース
 
 1. `npm version minor` のようにバージョンを上げ、`git push --follow-tags` で push する
-2. GitHub Actions がアプリを作り、下書きのリリースに添付する
+2. GitHub Actions がアプリを作り、FFmpeg の対応ソースと一緒に下書きのリリースに添付する
 3. 下書きの中身を確かめて公開する
 
 ## ライセンス

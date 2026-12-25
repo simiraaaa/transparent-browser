@@ -128,10 +128,10 @@ test('auto を外した高さは、ウィンドウの大きさを変えても変
 
 test('配布したアプリの Help メニューから、4 つのライセンス表記を開ける', () => {
   assert.deepEqual(result.licenseMenu, [
-    ['transparent-browser License', '/licenses/LICENSE.txt'],
-    ['Third-Party Notices', '/licenses/THIRD_PARTY_NOTICES.txt'],
-    ['Electron License', '/licenses/LICENSE.electron.txt'],
-    ['Chromium Licenses', '/licenses/LICENSES.chromium.html'],
+    ['transparent-browser License', 'LICENSE.txt'],
+    ['Third-Party Notices', 'THIRD_PARTY_NOTICES.txt'],
+    ['Electron License', 'LICENSE.electron.txt'],
+    ['Chromium Licenses', 'LICENSES.chromium.html'],
   ]);
 });
 

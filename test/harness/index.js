@@ -36,6 +36,13 @@ class HiddenWindow extends electron.BrowserWindow {
   }
 }
 const overrides = {
+  // 配布したアプリと同じ起動の経路を通す。
+  app: new Proxy(app, {
+    get: (target, key) => {
+      if (key === 'isPackaged') return true;
+      return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+    },
+  }),
   BrowserWindow: HiddenWindow,
   globalShortcut: {
     register: (accelerator, callback) => {
@@ -129,10 +136,9 @@ const checkMenu = async ({ guest }) => {
 };
 
 const readLicenseMenu = () => {
-  const { buildMenu } = require(path.join(appDir, 'menu.js'));
   const opened = [];
-  electron.shell.openPath = (file) => opened.push(file);
-  const { submenu } = buildMenu({ getGuest: () => null, licenseDir: '/licenses' }).items.find(({ role }) => role === 'help');
+  electron.shell.openPath = (file) => opened.push(path.relative(process.resourcesPath, file));
+  const { submenu } = Menu.getApplicationMenu().items.find(({ role }) => role === 'help');
   submenu.items.forEach((item) => item.click());
   return submenu.items.map(({ label }, index) => [label, opened[index]]);
 };
