@@ -10,18 +10,17 @@ let scale = 1;
 
 const isLocalHost = (hostname) => (
   !hostname.includes('.')
-  || /\.local(host)?$/.test(hostname)
+  || /(^|\.)local(host)?\.?$/i.test(hostname)
   || /^\d+(\.\d+){3}$/.test(hostname)
 );
 
 // `localhost:3000` のような入力は、そのまま渡すと `localhost:` というスキームとして扱われ、OS がアプリを探しに行く。
+const HOST_AND_PORT = /^(\[[\da-f:]+\]|[^\s/?#@:[\]\\]+)(:\d+)?(?=[/?#]|$)/i;
 const toWebUrl = (input) => {
   const text = input.trim();
-  const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.test(text);
-  if (hasScheme) {
-    return /^https?:\/\//i.test(text) ? URL.parse(text)?.href ?? null : null;
-  }
-  const hostname = URL.parse(`http://${text}`)?.hostname;
+  if (/^https?:\/\//i.test(text)) return URL.parse(text)?.href ?? null;
+
+  const hostname = HOST_AND_PORT.exec(text)?.[1];
   if (!hostname) return null;
   return URL.parse(`${isLocalHost(hostname) ? 'http' : 'https'}://${text}`)?.href ?? null;
 };
