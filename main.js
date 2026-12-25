@@ -20,7 +20,10 @@ app.on('window-all-closed', () => {
 
 app.on('ready', () => {
   restrictPermissions(session.defaultSession);
-  Menu.setApplicationMenu(buildMenu(() => guest));
+  Menu.setApplicationMenu(buildMenu({
+    getGuest: () => guest,
+    licenseDir: app.isPackaged ? process.resourcesPath : null,
+  }));
 
   let disableMouse = false;
   // PCのグローバルショートカットキーを上書き

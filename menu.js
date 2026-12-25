@@ -1,8 +1,10 @@
-const { Menu } = require('electron');
+const path = require('path');
+const { Menu, shell } = require('electron');
+const { LICENSE_FILES } = require('./license-files');
 
 const isMac = process.platform === 'darwin';
 
-const buildMenu = (getGuest) => {
+const buildMenu = ({ getGuest, licenseDir }) => {
   const toggleDevTools = {
     label: 'Toggle Developer Tools',
     click: () => getGuest()?.toggleDevTools(),
@@ -29,6 +31,13 @@ const buildMenu = (getGuest) => {
       ],
     },
     { role: 'windowMenu' },
+    ...(licenseDir ? [{
+      role: 'help',
+      submenu: LICENSE_FILES.map(({ label, file }) => ({
+        label,
+        click: () => shell.openPath(path.join(licenseDir, file)),
+      })),
+    }] : []),
   ]);
 };
 

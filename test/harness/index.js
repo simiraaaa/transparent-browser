@@ -5,7 +5,8 @@ const path = require('path');
 const electron = require('electron');
 
 const { app, Menu, webContents } = electron;
-const mainPath = path.join(__dirname, '..', '..', 'main.js');
+const appDir = path.resolve(process.env.APP_DIR ?? path.join(__dirname, '..', '..'));
+const mainPath = path.join(appDir, 'main.js');
 
 const finish = (result) => {
   process.stdout.write(`\nRESULT ${JSON.stringify(result)}\n`, () => app.exit(0));
@@ -35,6 +36,13 @@ class HiddenWindow extends electron.BrowserWindow {
   }
 }
 const overrides = {
+  // 配布したアプリと同じ起動の経路を通す。
+  app: new Proxy(app, {
+    get: (target, key) => {
+      if (key === 'isPackaged') return true;
+      return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+    },
+  }),
   BrowserWindow: HiddenWindow,
   globalShortcut: {
     register: (accelerator, callback) => {
@@ -131,6 +139,14 @@ const checkMenu = async ({ guest }) => {
   pickMenu(process.platform === 'darwin' ? 'Alt+Command+I' : 'Ctrl+Shift+I');
 
   return { reloadedUrl: guest.getURL(), devToolsToggles };
+};
+
+const readLicenseMenu = () => {
+  const opened = [];
+  electron.shell.openPath = (file) => opened.push(path.relative(process.resourcesPath, file));
+  const { submenu } = Menu.getApplicationMenu().items.find(({ role }) => role === 'help');
+  submenu.items.forEach((item) => item.click());
+  return submenu.items.map(({ label }, index) => [label, opened[index]]);
 };
 
 const checkClickThrough = async ({ inHost }) => {
@@ -237,6 +253,8 @@ const run = async () => {
     ...await checkMenu(context),
     ...await checkClickThrough(context),
     ...await checkControls(context),
+    licenseMenu: readLicenseMenu(),
+    chromiumVersion: process.versions.chrome,
     requests,
     errors,
   };
