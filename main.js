@@ -2,7 +2,9 @@ const {
   app,
   BrowserWindow,
   globalShortcut,
+  session,
 } = require('electron');
+const { restrictPermissions } = require('./permissions');
 
 let mainWindow = null;
 
@@ -13,6 +15,7 @@ app.on('window-all-closed', function() {
 });
 
 app.on('ready', function() {
+  restrictPermissions(session.defaultSession);
 
   var disableMouse = false;
   // PCのグローバルショートカットキーを上書き
