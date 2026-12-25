@@ -17,7 +17,7 @@ const isLocalHost = (hostname) => (
 // `localhost:3000` のような入力は、そのまま渡すと `localhost:` というスキームとして扱われ、OS がアプリを探しに行く。
 const toWebUrl = (input) => {
   const text = input.trim();
-  const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text);
+  const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.test(text);
   if (hasScheme) {
     return /^https?:\/\//i.test(text) ? URL.parse(text)?.href ?? null : null;
   }

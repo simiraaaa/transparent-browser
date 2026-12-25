@@ -85,6 +85,7 @@ test('スキームを省いた入力は、手元のアドレスなら http、そ
     '': null,
     'file:///etc/hosts': null,
     'mailto:someone@example.com': null,
+    'mailto:123@example.com': null,
     'javascript:alert(1)': null,
   });
 });
@@ -113,6 +114,11 @@ test('auto の高さは、倍率とウィンドウの大きさに合わせて変
     assert.deepEqual(height, [`${fittedHeight}px`, String(fittedHeight)]);
   }
   assert.notEqual(result.scaled.fittedHeight, result.resizedWithAuto.fittedHeight);
+});
+
+test('高さが小数になる倍率でも、URL を開ける', () => {
+  assert.match(result.fractionalHeight[1], /\./);
+  assert.match(result.submitted.src, /\/fractional$/);
 });
 
 test('auto を外した高さは、ウィンドウの大きさを変えても変わらない', () => {

@@ -9,7 +9,8 @@
 </head>
 <body>
   <div class="f flex-column fm h100per w100vw">
-    <form class="f w-full flex-fixed px10" id="form" data-disable_mouse="false">
+    <!-- novalidate が無いと、auto の高さが小数のとき、高さ欄の検査で URL を開けなくなる -->
+    <form class="f w-full flex-fixed px10" id="form" data-disable_mouse="false" novalidate>
       <input type="text" inputmode="url" spellcheck="false" class="input bg-white fs14 w50per mr10" placeholder="URLを入力" id="url">
       <button class="hide"></button>
       <div class="mr10 py4">
